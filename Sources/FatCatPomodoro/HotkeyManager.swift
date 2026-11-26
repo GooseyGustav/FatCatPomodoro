@@ -239,13 +239,23 @@ final class HotkeyManager: ObservableObject {
 /// plus a cheat sheet of the island's built-in keys.
 struct ShortcutsSettingsSection: View {
     @ObservedObject private var hotkeys = HotkeyManager.shared
+    @State private var showHints = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("KEYBOARD SHORTCUTS")
-                .font(.system(size: 9, weight: .black))
-                .foregroundColor(.white.opacity(0.4))
-                .tracking(1)
+            HStack {
+                Text("KEYBOARD SHORTCUTS")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white.opacity(0.4))
+                    .tracking(1)
+                Spacer()
+                Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showHints.toggle() }}) {
+                    Image(systemName: showHints ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white.opacity(0.4))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
 
             VStack(spacing: 6) {
                 ForEach(ShortcutAction.allCases) { action in
@@ -253,27 +263,24 @@ struct ShortcutsSettingsSection: View {
                 }
             }
 
-            Text("INSIDE THE ISLAND")
-                .font(.system(size: 8, weight: .black))
-                .foregroundColor(.white.opacity(0.3))
-                .tracking(1)
-                .padding(.top, 4)
-
-            VStack(alignment: .leading, spacing: 4) {
-                hintRow("↩", "Start flow / attach the typed title")
-                hintRow("A–Z", "Type straight into the session title")
-                hintRow("0–9", "Type minutes for the timer (0 = ∞ flow)")
-                hintRow("↑ ↓", "Nudge the timer in 5-minute steps")
-                hintRow("⌘ 1·2·3", "Presets — flow 25/45/90, break 5/10/15")
-                hintRow("⇥", "Cycle today's tasks (⇧⇥ backwards)")
-                hintRow("⇧ ← →", "Switch between Flow and Break")
-                hintRow("⌘ ,", "Open settings")
-                hintRow("⎋", "Close the island")
+            if showHints {
+                VStack(alignment: .leading, spacing: 4) {
+                    hintRow("↩", "Start / attach title")
+                    hintRow("A–Z", "Type title")
+                    hintRow("0–9", "Type minutes")
+                    hintRow("↑ ↓", "Nudge timer")
+                    hintRow("⌘ 1·2·3", "Presets")
+                    hintRow("⇥", "Cycle tasks")
+                    hintRow("⇧ ← →", "Flow ↔ Break")
+                    hintRow("⌘ ,", "Settings")
+                    hintRow("⎋", "Close")
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.03))
+                .cornerRadius(8)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.03))
-            .cornerRadius(8)
         }
         .onDisappear { hotkeys.endRecording() }
     }

@@ -2,7 +2,6 @@ import SwiftUI
 import AppKit
 import Foundation
 import EventKit
-import StoreKit
 
 struct IslandView: View {
     @ObservedObject var pomodoroManager: PomodoroManager
@@ -83,9 +82,8 @@ struct IslandView: View {
 
     private func snapshotExpandedHeight() -> CGFloat {
         if !storeManager.isUnlocked && pomodoroManager.completedToday >= 3 {
-            // Tall enough for the full paywall: products, Restore Purchases, and
-            // the 3.1.2-required subscription disclosure + Terms/Privacy links.
-            return 350
+            // Free tier paywall: message + Buy + Enter key buttons
+            return 240
         }
         if pomodoroManager.isRunning || pomodoroManager.isPausedConfirming || pomodoroManager.hasActiveWorkSession {
             if pomodoroManager.sessionType == .work {
@@ -145,7 +143,9 @@ struct IslandView: View {
                             .transition(.opacity)
                             .animation(.easeIn(duration: 0.15), value: showExpandedContent)
                     } else {
-                        PaywallExpandedView(storeManager: storeManager)
+                        PaywallExpandedView(onShowLicense: {
+                            showSettings = true
+                        })
                             .padding(.top, notchHeight)
                             .frame(width: dim.width, height: dim.height, alignment: .top)
                             .transition(.opacity)
@@ -935,7 +935,7 @@ struct IslandView: View {
 
                                             Button(action: { pomodoroManager.currentTask = "" }) {
                                                 Image(systemName: "xmark.circle.fill")
-                                                    .font(.system(size: 10))
+                                                    .font(.system(size: 20))
                                                     .foregroundColor(.white.opacity(0.25))
                                             }
                                             .buttonStyle(PlainButtonStyle())
@@ -1341,40 +1341,30 @@ struct SettingsQuickSetupView: View {
                         Text("REMOTE AGENT")
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(.white.opacity(0.4))
-                        
+
                         if jarviManager.isLinked {
-                            HStack {
-                                HStack(spacing: 4) {
-                                    Circle().fill(Color.green).frame(width: 6, height: 6)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Linked to Jarvi by AsIfThatWorks")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundColor(.white.opacity(0.8))
-                                        // Always show WHICH account is paired — without
-                                        // this, a wrong/stale identity drifts unnoticed.
-                                        Text(jarviManager.jarviUserEmail.isEmpty
-                                             ? (jarviManager.jarviUserId.isEmpty
-                                                ? "⚠️ Paired but no account ID — re-pair recommended"
-                                                : "Paired as ID \(jarviManager.jarviUserId)")
-                                             : "Paired as \(jarviManager.jarviUserEmail) (ID \(jarviManager.jarviUserId))")
-                                            .font(.system(size: 9, weight: .semibold))
-                                            .foregroundColor(.orange.opacity(0.9))
-                                            .textSelection(.enabled)
-                                        Text("Fully supports Google Events & Google Tasks integration with the Jarvi Chief Executor")
-                                            .font(.system(size: 8, weight: .regular))
-                                            .foregroundColor(.white.opacity(0.5))
-                                    }
+                            HStack(spacing: 8) {
+                                Circle().fill(Color.green).frame(width: 6, height: 6)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Linked to Jarvi")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundColor(.white.opacity(0.8))
+                                    Text(jarviManager.jarviUserEmail.isEmpty
+                                         ? "ID: \(jarviManager.jarviUserId)"
+                                         : jarviManager.jarviUserEmail)
+                                        .font(.system(size: 8, weight: .semibold))
+                                        .foregroundColor(.white.opacity(0.5))
+                                        .textSelection(.enabled)
                                 }
                                 Spacer()
-                                Button("↻ Pull Todos") {
+                                Button("↻ Pull") {
                                     pomodoroManager.fetchReminders()
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundColor(.orange)
-                                .padding(.trailing, 8)
 
-                                Button("Disconnect") {
+                                Button("Unlink") {
                                     jarviManager.unlink()
                                 }
                                 .buttonStyle(PlainButtonStyle())
@@ -1382,32 +1372,31 @@ struct SettingsQuickSetupView: View {
                                 .foregroundColor(.red.opacity(0.8))
                             }
                         } else {
-                            VStack(spacing: 8) {
-                                HStack {
-                                    Text("Not Connected")
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.5))
-                                    Spacer()
-                                    Button("⚡ Get PIN (/pair in Telegram)") {
-                                        jarviManager.initiatePairing()
-                                    }
-                                    .buttonStyle(PlainButtonStyle())
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(.orange)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 4)
-                                    .background(Color.orange.opacity(0.15))
-                                    .clipShape(Capsule())
+                            HStack {
+                                Text("Not connected")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.white.opacity(0.5))
+                                Spacer()
+                                Button("⚡ Connect") {
+                                    jarviManager.initiatePairing()
                                 }
-                                
-                                // 6-Digit PIN Input Screen
+                                .buttonStyle(PlainButtonStyle())
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.orange)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color.orange.opacity(0.15))
+                                .clipShape(Capsule())
+                            }
+
+                            if !pinCode.isEmpty || isPairingPin {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("Enter 6-Digit PIN from Telegram /pair:")
+                                    Text("6-Digit PIN from Telegram /pair:")
                                         .font(.system(size: 9, weight: .medium))
                                         .foregroundColor(.white.opacity(0.7))
-                                    
+
                                     HStack(spacing: 8) {
-                                        TextField("e.g. 123456", text: $pinCode)
+                                        TextField("123456", text: $pinCode)
                                             .textFieldStyle(PlainTextFieldStyle())
                                             .font(.system(size: 13, weight: .bold, design: .monospaced))
                                             .foregroundColor(.white)
@@ -1417,77 +1406,43 @@ struct SettingsQuickSetupView: View {
                                             .onChange(of: pinCode) { _, newValue in
                                                 pinError = nil
                                                 let filtered = newValue.filter { $0.isNumber }
-                                                if filtered.count <= 6 {
-                                                    pinCode = filtered
-                                                } else {
-                                                    pinCode = String(filtered.prefix(6))
-                                                }
+                                                pinCode = String(filtered.prefix(6))
                                             }
-                                        
+
                                         Button(action: {
                                             guard pinCode.count == 6 else {
-                                                pinError = "Enter 6 digits"
+                                                pinError = "Need 6 digits"
                                                 return
                                             }
                                             isPairingPin = true
-                                            pinError = nil
                                             jarviManager.pairWithPin(pinCode) { success, errorMsg in
                                                 isPairingPin = false
                                                 if success {
                                                     pinCode = ""
-                                                    pinError = nil
                                                 } else {
-                                                    pinError = errorMsg ?? "Invalid PIN"
+                                                    pinError = errorMsg ?? "Invalid"
                                                 }
                                             }
                                         }) {
-                                            HStack(spacing: 4) {
-                                                if isPairingPin {
-                                                    ProgressView()
-                                                        .scaleEffect(0.6)
-                                                } else {
-                                                    Text("Verify PIN")
-                                                        .font(.system(size: 10, weight: .black))
-                                                }
-                                            }
-                                            .foregroundColor(pinCode.count == 6 ? .black : .white.opacity(0.4))
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 8)
-                                            .background(pinCode.count == 6 ? Color.orange : Color.white.opacity(0.1))
-                                            .cornerRadius(6)
+                                            Text(isPairingPin ? "..." : "Verify")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundColor(pinCode.count == 6 ? .black : .white.opacity(0.4))
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 6)
+                                                .background(pinCode.count == 6 ? Color.orange : Color.white.opacity(0.1))
+                                                .cornerRadius(6)
                                         }
                                         .buttonStyle(PlainButtonStyle())
                                         .disabled(pinCode.count != 6 || isPairingPin)
                                     }
-                                    
                                     if let err = pinError {
-                                        Text(err)
-                                            .font(.system(size: 9, weight: .bold))
-                                            .foregroundColor(.red)
+                                        Text(err).font(.system(size: 8)).foregroundColor(.red)
                                     }
                                 }
-                                .padding(10)
+                                .padding(8)
                                 .background(Color.orange.opacity(0.05))
-                                .cornerRadius(8)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(Color.orange.opacity(0.2), lineWidth: 1)
-                                )
-                                
-                                HStack {
-                                    TextField("Or paste long token directly", text: Binding(
-                                        get: { "" },
-                                        set: { jarviManager.manualLink(token: $0) }
-                                    ))
-                                    .textFieldStyle(PlainTextFieldStyle())
-                                    .font(.system(size: 9))
-                                    .foregroundColor(.white.opacity(0.6))
-                                    .padding(6)
-                                    .background(Color.white.opacity(0.03))
-                                    .cornerRadius(6)
-                                }
+                                .cornerRadius(6)
                             }
-                            .padding(.top, 4)
                         }
                     }
 
@@ -1772,7 +1727,7 @@ struct SettingsQuickSetupView: View {
                 Button(action: { pomodoroManager.calendarSource = "mac" }) {
                     HStack(spacing: 4) {
                         Image(systemName: pomodoroManager.calendarSource == "mac" ? "largecircle.fill.circle" : "circle")
-                            .foregroundColor(pomodoroManager.calendarSource == "mac" ? .blue : .white.opacity(0.4))
+                            .foregroundColor(pomodoroManager.calendarSource == "mac" ? .orange : .white.opacity(0.4))
                         Text("Mac Calendar")
                             .font(.system(size: 10, weight: pomodoroManager.calendarSource == "mac" ? .bold : .regular))
                             .foregroundColor(.white)
@@ -1848,7 +1803,7 @@ struct SettingsQuickSetupView: View {
                     }
                     .buttonStyle(PlainButtonStyle())
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundColor(.blue)
+                    .foregroundColor(.orange)
                 }
             } else {
                 HStack(alignment: .top) {
@@ -1931,7 +1886,7 @@ struct SettingsQuickSetupView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: pomodoroManager.todoSource == "reminders" ? "largecircle.fill.circle" : "circle")
-                            .foregroundColor(pomodoroManager.todoSource == "reminders" ? .blue : .white.opacity(0.4))
+                            .foregroundColor(pomodoroManager.todoSource == "reminders" ? .orange : .white.opacity(0.4))
                         Text("Apple Reminders")
                             .font(.system(size: 10, weight: pomodoroManager.todoSource == "reminders" ? .bold : .regular))
                             .foregroundColor(.white)
@@ -2127,7 +2082,7 @@ struct PieProgressShape: Shape {
 }
 
 struct PaywallExpandedView: View {
-    @ObservedObject var storeManager: StoreManager
+    let onShowLicense: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
@@ -2136,95 +2091,43 @@ struct PaywallExpandedView: View {
                 .foregroundColor(.orange)
 
             VStack(spacing: 4) {
-                Text("Unlock FatCatPomodoro")
+                Text("You've used today's 3 free sessions")
                     .font(.system(size: 16, weight: .black, design: .rounded))
                     .foregroundColor(.white)
-                Text("Support development to unlock the core timer features.")
+                Text("Unlock unlimited sessions for €7.77, one license for 1 Mac.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.7))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
 
-            // Direct-download builds sell a lifetime key on the website and
-            // activate it in-app; the Mac App Store build keeps StoreKit.
-            #if FATCAT_DIRECT
-            DirectLicenseSection()
-                .padding(.top, 4)
-            #else
-            // Purchases must anchor to a real key window (macOS 15.2+ StoreKit
-            // requirement) — PurchaseCoordinator handles that; these buttons stay
-            // in the island's own style.
-            Group {
-                if storeManager.lifetimeProduct != nil || storeManager.monthlyProduct != nil {
-                    HStack(spacing: 16) {
-                        if let lifetime = storeManager.lifetimeProduct {
-                            PaywallProductButton(title: "Lifetime", price: lifetime.displayPrice, tint: .orange) {
-                                PurchaseCoordinator.shared.purchase(lifetime)
-                            }
-                        }
-                        if let monthly = storeManager.monthlyProduct {
-                            PaywallProductButton(title: "Monthly", price: monthly.displayPrice, tint: .blue) {
-                                PurchaseCoordinator.shared.purchase(monthly)
-                            }
-                        }
-                    }
-                } else if storeManager.productLoadState == .failed {
-                    VStack(spacing: 8) {
-                        Text("Couldn't load purchase options.")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundColor(.white.opacity(0.7))
-                        if let detail = storeManager.lastLoadError {
-                            Text(detail)
-                                .font(.system(size: 9, design: .rounded))
-                                .foregroundColor(.white.opacity(0.45))
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 24)
-                        }
-                        Button {
-                            Task { await storeManager.fetchProducts() }
-                        } label: {
-                            Text("Try Again")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 24)
-                                .background(Color.orange.opacity(0.35))
-                                .cornerRadius(8)
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.7), lineWidth: 1))
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    }
-                } else {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(.orange)
-                        Text("Loading purchase options…")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundColor(.white.opacity(0.7))
-                    }
-                    .frame(height: 44)
+            HStack(spacing: 12) {
+                Button(action: {
+                    NSWorkspace.shared.open(URL(string: "https://fatcatpomodoro.asifthatworks.com/")!)
+                }) {
+                    Text("Buy")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color.orange)
+                        .cornerRadius(8)
                 }
+                .buttonStyle(PlainButtonStyle())
+
+                Button(action: onShowLicense) {
+                    Text("Enter license key")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color.white.opacity(0.1))
+                        .cornerRadius(8)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.3), lineWidth: 1))
+                }
+                .buttonStyle(PlainButtonStyle())
             }
             .padding(.top, 4)
-            .task {
-                // Re-attempt whenever the paywall is shown and products are missing
-                if storeManager.lifetimeProduct == nil && storeManager.monthlyProduct == nil {
-                    await storeManager.fetchProducts()
-                }
-            }
-
-            Button("Restore Purchases") {
-                Task { await storeManager.restorePurchases() }
-            }
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(.white.opacity(0.7))
-            .buttonStyle(PlainButtonStyle())
-
-            SubscriptionLegalView(monthlyPrice: storeManager.monthlyProduct?.displayPrice)
-                .padding(.top, 8)
-            #endif
         }
         .padding(.top, 16)
         .padding(.bottom, 24)
@@ -2232,63 +2135,3 @@ struct PaywallExpandedView: View {
     }
 }
 
-/// A paywall product button in the island's own dark style — kept bright enough
-/// to read on the black background.
-struct PaywallProductButton: View {
-    let title: String
-    let price: String
-    let tint: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Text(title)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                Text(price)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.85))
-            }
-            .padding(.vertical, 10)
-            .frame(width: 120)
-            .background(tint.opacity(0.35))
-            .cornerRadius(8)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(tint.opacity(0.7), lineWidth: 1))
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-}
-
-/// Auto-renewable subscription disclosure + Terms of Use / Privacy Policy links.
-/// Required by App Store Review Guideline 3.1.2 wherever the subscription can be purchased.
-struct SubscriptionLegalView: View {
-    let monthlyPrice: String?
-
-    private let termsURL = URL(string: "https://asifthatworks.com/terms-of-service.html")!
-    private let privacyURL = URL(string: "https://asifthatworks.com/privacy-policy.html")!
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Text(disclosureText)
-                .font(.system(size: 9))
-                .foregroundColor(.white.opacity(0.6))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                Link("Terms of Use", destination: termsURL)
-                Text("•").foregroundColor(.white.opacity(0.4))
-                Link("Privacy Policy", destination: privacyURL)
-            }
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(.white.opacity(0.8))
-        }
-        .padding(.horizontal, 16)
-    }
-
-    private var disclosureText: String {
-        let price = monthlyPrice ?? "the listed price"
-        return "Monthly Support is an auto-renewable subscription at \(price) per month. Your Apple Account is charged at confirmation of purchase and renews automatically each month unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in System Settings › Apple Account › Media & Purchases."
-    }
-}
