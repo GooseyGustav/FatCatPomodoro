@@ -88,7 +88,7 @@ targetTemplates:
         PRODUCT_BUNDLE_IDENTIFIER: com.fatcat.FatCatPomodoro
         PRODUCT_NAME: FatCatPomodoro
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: Sources/FatCatPomodoro/FatCatPomodoro.entitlements
         INFOPLIST_FILE: Sources/FatCatPomodoro/Info.plist
