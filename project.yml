@@ -61,8 +61,8 @@ targetTemplates:
         SUEnableInstallerLauncherService: true
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
-        SUAutomaticallyUpdate: false
-        SUAllowsAutomaticUpdates: false
+        SUAutomaticallyUpdate: true
+        SUAllowsAutomaticUpdates: true
         CFBundleURLTypes:
           - CFBundleURLName: com.fatcat.FatCatPomodoro.license
             CFBundleURLSchemes:

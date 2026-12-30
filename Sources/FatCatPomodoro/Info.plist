@@ -54,9 +54,9 @@
 	<key>NSRemindersUsageDescription</key>
 	<string>FatCatPomodoro reads your reminders to suggest tasks you can focus on and can mark them complete when a focus session ends.</string>
 	<key>SUAllowsAutomaticUpdates</key>
-	<false/>
+	<true/>
 	<key>SUAutomaticallyUpdate</key>
-	<false/>
+	<true/>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>

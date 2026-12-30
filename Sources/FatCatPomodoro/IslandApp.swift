@@ -27,6 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     #if FATCAT_DIRECT
     var licenseWindow: NSWindow?
     let updater = Updater.shared
+    private var autoInstallItem: NSMenuItem?
     #endif
     let pomodoroManager = PomodoroManager()
     private var cancellables = Set<AnyCancellable>()
@@ -63,6 +64,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupScreenChangeObserver()
         setupHotkeys()
         setupStatusItem()
+
+        #if FATCAT_DIRECT
+        updater.canRelaunch = { [weak self] in
+            guard let self else { return false }
+            return self.pomodoroManager.isIdle && self.licenseWindow?.isVisible != true
+        }
+        updater.willRelaunch = { [weak self] in
+            self?.pomodoroManager.saveDurationsForRelaunch()
+        }
+        updater.start()
+        #endif
     }
 
     // MARK: - Menu bar extra (App Review Guideline 4: accessory apps need a menu bar presence)
@@ -100,6 +112,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "")
         updatesItem.target = updater
         menu.addItem(updatesItem)
+
+        let autoItem = NSMenuItem(title: "Install Updates Automatically", action: #selector(Updater.toggleAutomaticInstalls), keyEquivalent: "")
+        autoItem.target = updater
+        menu.addItem(autoItem)
+        autoInstallItem = autoItem
         #endif
 
         menu.addItem(NSMenuItem.separator())
@@ -113,6 +130,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        #if FATCAT_DIRECT
+        autoInstallItem?.state = updater.installsAutomatically ? .on : .off
+        #endif
         guard menu.items.count >= 3 else { return }
         if pomodoroManager.isRunning {
             let mode = pomodoroManager.sessionType == .work ? "Flow" : "Break"

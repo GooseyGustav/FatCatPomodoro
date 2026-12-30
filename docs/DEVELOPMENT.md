@@ -95,6 +95,19 @@ them; `PomodoroHistoryManager` and the `KeyCombo` codec are the easiest first ta
 ### Path A — Developer ID DMG (direct download)
 
 ```bash
+./scripts/ship.sh             # the whole release: next version + build, build, notarize,
+                              # sign for Sparkle, upload, publish, check the live feed
+```
+
+Installed apps download the update at their next daily check, then install it and
+relaunch once no session is active and the Mac has been idle for a minute
+(`Updater.swift`). Users can turn that off with "Install Updates Automatically" in the
+menu-bar menu; updates are then only offered. Never replace a published DMG under the same version: Sparkle skips
+a build number it has already seen, and the server lets DMGs be cached for a year.
+
+`ship.sh` runs these steps, which also work on their own:
+
+```bash
 ./scripts/build_archive.sh    # xcodebuild archive + export + codesign verify
 export APPLE_ID=… APP_SPECIFIC_PASSWORD=…   # or a notarytool keychain profile
 ./scripts/notarize.sh         # submit, wait for Accepted, staple, spctl check
