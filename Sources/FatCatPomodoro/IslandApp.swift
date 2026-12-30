@@ -63,6 +63,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupScreenChangeObserver()
         setupHotkeys()
         setupStatusItem()
+
+        #if FATCAT_DIRECT
+        updater.canRelaunch = { [weak self] in
+            guard let self else { return false }
+            return self.pomodoroManager.isIdle && self.licenseWindow?.isVisible != true
+        }
+        updater.willRelaunch = { [weak self] in
+            self?.pomodoroManager.saveDurationsForRelaunch()
+        }
+        updater.start()
+        #endif
     }
 
     // MARK: - Menu bar extra (App Review Guideline 4: accessory apps need a menu bar presence)

@@ -94,6 +94,27 @@ class PomodoroManager: ObservableObject {
         sessionType == .work && sessionStartDate != nil
     }
 
+    /// Nothing running, paused or typed in: relaunching the app loses nothing.
+    var isIdle: Bool {
+        !isRunning && sessionType == .work && sessionStartDate == nil
+            && currentTask.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private static let relaunchDurationsKey = "pomodoro.relaunchDurations"
+
+    /// The dial is not persisted, so carry it across an automatic update.
+    func saveDurationsForRelaunch() {
+        UserDefaults.standard.set([workDuration, breakDuration], forKey: Self.relaunchDurationsKey)
+    }
+
+    private func restoreDurationsAfterRelaunch() {
+        guard let saved = UserDefaults.standard.array(forKey: Self.relaunchDurationsKey) as? [Int],
+              saved.count == 2 else { return }
+        UserDefaults.standard.removeObject(forKey: Self.relaunchDurationsKey)
+        workDuration = saved[0]
+        breakDuration = saved[1]
+    }
+
     @Published var workDuration: Int = 25 * 60 {
         didSet {
             if !isRunning && sessionType == .work && !isInfiniteFlow {
@@ -123,6 +144,7 @@ class PomodoroManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     
     init() {
+        restoreDurationsAfterRelaunch()
         self.timeRemaining = self.isInfiniteFlow ? 0 : self.workDuration
         
         // Observe history changes to keep counter accurate
