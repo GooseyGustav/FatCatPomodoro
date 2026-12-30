@@ -101,7 +101,8 @@ them; `PomodoroHistoryManager` and the `KeyCombo` codec are the easiest first ta
 
 Installed apps download the update at their next daily check, then install it and
 relaunch once no session is active and the Mac has been idle for a minute
-(`Updater.swift`). Never replace a published DMG under the same version: Sparkle skips
+(`Updater.swift`). Users can turn that off with "Install Updates Automatically" in the
+menu-bar menu; updates are then only offered. Never replace a published DMG under the same version: Sparkle skips
 a build number it has already seen, and the server lets DMGs be cached for a year.
 
 `ship.sh` runs these steps, which also work on their own:

@@ -40,6 +40,16 @@ final class Updater: NSObject {
         _ = controller
     }
 
+    /// The user's choice, stored by Sparkle. When off, updates are still offered
+    /// but nothing installs without a click.
+    var installsAutomatically: Bool {
+        controller.updater.automaticallyDownloadsUpdates
+    }
+
+    @objc func toggleAutomaticInstalls() {
+        controller.updater.automaticallyDownloadsUpdates.toggle()
+    }
+
     @objc func checkForUpdates() {
         // The app is LSUIElement, so Sparkle's window can otherwise open behind
         // other apps. Activate first, mirroring Mullion's updater behaviour.
@@ -71,7 +81,7 @@ final class Updater: NSObject {
     }
 
     private func installIfIdle() {
-        guard installUpdate != nil, canRelaunch(), Self.secondsSinceLastInput >= Self.requiredIdleSeconds else { return }
+        guard installUpdate != nil, installsAutomatically, canRelaunch(), Self.secondsSinceLastInput >= Self.requiredIdleSeconds else { return }
         install()
     }
 
